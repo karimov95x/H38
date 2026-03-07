@@ -10,5 +10,9 @@ export async function jwtConfig(
         signOptions: {
             algorithm: 'HS256',
         },
+        verifyOptions: {
+            algorithms: ['HS256'],
+            ignoreExpiration: false,
+        },
     };
 }
