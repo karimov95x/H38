@@ -6,7 +6,7 @@ import {
   Param,
   Delete,
   Patch,
-  ParseIntPipe,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { UsersService } from './users.service';
@@ -28,7 +28,10 @@ export class UsersController {
   }
 
   @ApiOperation({ summary: 'Получить всех пользователей' })
-  @ApiResponse({ status: 200, description: 'Список пользователей успешно получен' })
+  @ApiResponse({
+    status: 200,
+    description: 'Список пользователей успешно получен',
+  })
   @Get()
   findAll() {
     return this.usersService.findAll();
@@ -37,27 +40,30 @@ export class UsersController {
   @ApiOperation({ summary: 'Получить пользователя по ID' })
   @ApiResponse({ status: 200, description: 'Пользователь успешно получен' })
   @ApiResponse({ status: 404, description: 'Пользователь не найден' })
-  @ApiParam({ name: 'id', type: Number, description: 'ID пользователя' })
+  @ApiParam({ name: 'id', type: String, description: 'ID пользователя (UUID)' })
   @Get(':id')
-  findById(@Param('id', ParseIntPipe) id: number) {
+  findById(@Param('id', new ParseUUIDPipe()) id: string) {
     return this.usersService.findById(id);
   }
 
   @ApiOperation({ summary: 'Обновить пользователя по ID' })
   @ApiResponse({ status: 200, description: 'Пользователь успешно обновлен' })
   @ApiResponse({ status: 404, description: 'Пользователь не найден' })
-  @ApiParam({ name: 'id', type: Number, description: 'ID пользователя' })
+  @ApiParam({ name: 'id', type: String, description: 'ID пользователя (UUID)' })
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateUserDto) {
+  update(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: UpdateUserDto,
+  ) {
     return this.usersService.update(id, dto);
   }
 
   @ApiOperation({ summary: 'Удалить пользователя по ID' })
   @ApiResponse({ status: 200, description: 'Пользователь успешно удален' })
   @ApiResponse({ status: 404, description: 'Пользователь не найден' })
-  @ApiParam({ name: 'id', type: Number, description: 'ID пользователя' })
+  @ApiParam({ name: 'id', type: String, description: 'ID пользователя (UUID)' })
   @Delete(':id')
-  delete(@Param('id', ParseIntPipe) id: number) {
+  delete(@Param('id', new ParseUUIDPipe()) id: string) {
     return this.usersService.delete(id);
   }
 }

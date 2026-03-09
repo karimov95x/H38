@@ -1,9 +1,16 @@
-import { IsString, IsOptional, MinLength, MaxLength, IsEnum, IsNumber } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  MinLength,
+  MaxLength,
+  IsEnum,
+  IsUUID,
+} from 'class-validator';
 
 enum TaskStatus {
   todo = 'todo',
   in_progress = 'in_progress',
-  done = 'done'
+  done = 'done',
 }
 
 export class UpdateTaskDto {
@@ -23,10 +30,10 @@ export class UpdateTaskDto {
   status?: TaskStatus;
 
   @IsOptional()
-  @IsNumber()
-  boardId?: number;
+  @IsUUID('4', { message: 'ID доски должен быть валидным UUID' })
+  boardId?: string;
 
   @IsOptional()
-  @IsNumber()
-  userId?: number;
+  @IsUUID('4', { message: 'ID пользователя должен быть валидным UUID' })
+  userId?: string;
 }

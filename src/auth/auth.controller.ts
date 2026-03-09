@@ -6,12 +6,17 @@ import {
   Body,
   Res,
   Req,
+  UseGuards,
+  Get,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import type { Response, Request } from 'express';
 import { AuthService } from './auth.service';
 import { RegisterRequest } from './dto/register.dto';
 import { LoginRequest } from './dto/login.dto';
+import { AuthGuard } from '@nestjs/passport/dist/auth.guard';
+import { Authorization } from './decorators/authorization.decorator';
+import { Authorized } from './decorators/authorized.decorator';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -21,9 +26,15 @@ export class AuthController {
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Регистрация нового пользователя' })
-  @ApiResponse({ status: 201, description: 'Пользователь успешно зарегистрирован' })
+  @ApiResponse({
+    status: 201,
+    description: 'Пользователь успешно зарегистрирован',
+  })
   @ApiResponse({ status: 400, description: 'Некорректные данные' })
-  @ApiResponse({ status: 409, description: 'Пользователь с таким email уже существует' })
+  @ApiResponse({
+    status: 409,
+    description: 'Пользователь с таким email уже существует',
+  })
   async register(
     @Res({ passthrough: true }) res: Response,
     @Body() dto: RegisterRequest,
@@ -35,7 +46,10 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Авторизация пользователя' })
   @ApiResponse({ status: 200, description: 'Успешная авторизация' })
-  @ApiResponse({ status: 404, description: 'Пользователь не найден или неверный пароль' })
+  @ApiResponse({
+    status: 404,
+    description: 'Пользователь не найден или неверный пароль',
+  })
   async login(
     @Res({ passthrough: true }) res: Response,
     @Body() dto: LoginRequest,
@@ -51,7 +65,7 @@ export class AuthController {
   @ApiResponse({ status: 404, description: 'Пользователь не найден' })
   async refresh(
     @Req() req: Request,
-    @Res({ passthrough: true }) res: Response, 
+    @Res({ passthrough: true }) res: Response,
   ) {
     return this.authService.refresh(res, req);
   }
@@ -62,5 +76,12 @@ export class AuthController {
   @ApiResponse({ status: 200, description: 'Успешный выход' })
   async logout(@Res({ passthrough: true }) res: Response) {
     return this.authService.logout(res);
+  }
+
+  @Authorization()
+  @Get('me')
+  @HttpCode(HttpStatus.OK)
+  async me(@Authorized('id') id: string) {
+    return { id };
   }
 }

@@ -24,7 +24,7 @@ export class UsersService {
     });
   }
 
-  async findById(id: number) {
+  async findById(id: string) {
     const user = await this.prisma.user.findUnique({
       where: { id },
       include: { tasks: true },
@@ -42,7 +42,7 @@ export class UsersService {
     });
   }
 
-  async update(id: number, data: UpdateUserDto) {
+  async update(id: string, data: UpdateUserDto) {
     await this.findById(id);
     return this.prisma.user.update({
       where: { id },
@@ -51,7 +51,7 @@ export class UsersService {
     });
   }
 
-  async delete(id: number) {
+  async delete(id: string) {
     await this.findById(id);
     return this.prisma.user.delete({
       where: { id },

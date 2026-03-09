@@ -1,36 +1,48 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, IsOptional, MinLength, MaxLength, IsEnum, IsNumber } from 'class-validator';
+import {
+  IsNotEmpty,
+  IsString,
+  IsOptional,
+  MinLength,
+  MaxLength,
+  IsEnum,
+  IsUUID,
+} from 'class-validator';
 
 enum TaskStatus {
   todo = 'todo',
   in_progress = 'in_progress',
-  done = 'done'
+  done = 'done',
 }
 
 export class CreateTaskDto {
   @ApiProperty({
     description: 'Название задачи',
-    example: 'Оптимизировать код'
+    example: 'Оптимизировать код',
   })
   @IsNotEmpty({ message: 'Название задачи не должно быть пустым' })
   @IsString({ message: 'Название задачи должно быть строкой' })
   @MinLength(1, { message: 'Название задачи не должно быть пустым' })
-  @MaxLength(200, { message: 'Название задачи не должно превышать 200 символов' })
+  @MaxLength(200, {
+    message: 'Название задачи не должно превышать 200 символов',
+  })
   title: string;
 
   @ApiProperty({
     description: 'Описание задачи',
-    example: 'Оптимизировать код для повышения производительности'
+    example: 'Оптимизировать код для повышения производительности',
   })
   @IsOptional()
   @IsString({ message: 'Описание задачи должно быть строкой' })
-  @MaxLength(1000, { message: 'Описание задачи не должно превышать 1000 символов' })
+  @MaxLength(1000, {
+    message: 'Описание задачи не должно превышать 1000 символов',
+  })
   description?: string;
 
   @ApiProperty({
     description: 'Статус задачи',
     example: 'todo',
-    enum: TaskStatus
+    enum: TaskStatus,
   })
   @IsOptional()
   @IsEnum(TaskStatus, { message: 'Неправильный статус' })
@@ -38,17 +50,17 @@ export class CreateTaskDto {
 
   @ApiProperty({
     description: 'ID доски, к которой относится задача',
-    example: 1
+    example: '550e8400-e29b-41d4-a716-446655440000',
   })
   @IsNotEmpty({ message: 'ID доски не должен быть пустым' })
-  @IsNumber({}, { message: 'ID доски должен быть числом' })
-  boardId: number;
+  @IsUUID('4', { message: 'ID доски должен быть валидным UUID' })
+  boardId: string;
 
   @ApiProperty({
     description: 'ID пользователя, к которому относится задача',
-    example: 1
+    example: '550e8400-e29b-41d4-a716-446655440000',
   })
   @IsNotEmpty({ message: 'ID пользователя не должен быть пустым' })
-  @IsNumber({}, { message: 'ID пользователя должен быть числом' })
-  userId: number;
+  @IsUUID('4', { message: 'ID пользователя должен быть валидным UUID' })
+  userId: string;
 }

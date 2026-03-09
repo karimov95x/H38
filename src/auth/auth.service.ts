@@ -50,7 +50,7 @@ export class AuthService {
       },
     });
 
-    return this.auth(res, user.id.toString());
+    return this.auth(res, user.id);
   }
 
   async login(res: Response, dto: LoginRequest) {
@@ -68,7 +68,7 @@ export class AuthService {
     if (!isValidPassword) {
       throw new NotFoundException('Неверный пароль');
     }
-    return this.auth(res, user.id.toString());
+    return this.auth(res, user.id);
   }
 
   async refresh(res: Response, req: Request) {
@@ -81,14 +81,14 @@ export class AuthService {
 
     if (payload) {
         const user = await this.prisma.user.findUnique({
-            where: { id: parseInt(payload.id) },
+            where: { id: payload.id },
             select: { id: true },
         });
 
         if (!user) {
             throw new NotFoundException('Пользователь не найден');
         }
-        return this.auth(res, user.id.toString());
+        return this.auth(res, user.id);
     }
   }
 
@@ -107,6 +107,17 @@ export class AuthService {
     return { accessToken };
   }
 
+    async validateUser(id: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (!user) {
+      throw new NotFoundException('Пользователь не найден');
+    }
+    return user;
+  }
+  
   private generateTokens(id: string) {
     const playload = { id };
 

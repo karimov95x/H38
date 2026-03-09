@@ -6,9 +6,15 @@ import {
   Param,
   Delete,
   Patch,
-  ParseIntPipe,
+  ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiOperation,
+  ApiParam,
+  ApiQuery,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { BoardsService } from './boards.service';
 import { CreateBoardDto } from './dto/create-board.dto';
 import { UpdateBoardDto } from './dto/update-board.dto';
@@ -28,8 +34,11 @@ export class BoardsController {
 
   @ApiOperation({ summary: 'Получить все доски' })
   @ApiResponse({ status: 200, description: 'Список досок успешно получен' })
-  @ApiQuery({ name: 'includeTasks', required: false, description: 'Включать ли задачи в ответ' })
-
+  @ApiQuery({
+    name: 'includeTasks',
+    required: false,
+    description: 'Включать ли задачи в ответ',
+  })
   @Get()
   findAll() {
     return this.boardsService.findAll();
@@ -38,27 +47,30 @@ export class BoardsController {
   @ApiOperation({ summary: 'Получить доску по ID' })
   @ApiResponse({ status: 200, description: 'Доска успешно получена' })
   @ApiResponse({ status: 404, description: 'Доска не найдена' })
-  @ApiParam({ name: 'id', type: Number, description: 'ID доски' })
+  @ApiParam({ name: 'id', type: String, description: 'ID доски (UUID)' })
   @Get(':id')
-  findById(@Param('id', ParseIntPipe) id: number) {
+  findById(@Param('id', new ParseUUIDPipe()) id: string) {
     return this.boardsService.findById(id);
   }
 
   @ApiOperation({ summary: 'Обновить доску по ID' })
   @ApiResponse({ status: 200, description: 'Доска успешно обновлена' })
   @ApiResponse({ status: 404, description: 'Доска не найдена' })
-  @ApiParam({ name: 'id', type: Number, description: 'ID доски' })
+  @ApiParam({ name: 'id', type: String, description: 'ID доски (UUID)' })
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateBoardDto) {
+  update(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: UpdateBoardDto,
+  ) {
     return this.boardsService.update(id, dto);
   }
 
   @ApiOperation({ summary: 'Удалить доску по ID' })
   @ApiResponse({ status: 200, description: 'Доска успешно удалена' })
   @ApiResponse({ status: 404, description: 'Доска не найдена' })
-  @ApiParam({ name: 'id', type: Number, description: 'ID доски' })
+  @ApiParam({ name: 'id', type: String, description: 'ID доски (UUID)' })
   @Delete(':id')
-  delete(@Param('id', ParseIntPipe) id: number) {
+  delete(@Param('id', new ParseUUIDPipe()) id: string) {
     return this.boardsService.delete(id);
   }
 }

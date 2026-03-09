@@ -21,7 +21,7 @@ export class TasksService {
     });
   }
 
-  async findById(id: number) {
+  async findById(id: string) {
     const task = await this.prisma.task.findUnique({
       where: { id },
       include: { board: true, user: true },
@@ -32,14 +32,14 @@ export class TasksService {
     return task;
   }
 
-  async findByBoardId(boardId: number) {
+  async findByBoardId(boardId: string) {
     return this.prisma.task.findMany({
       where: { boardId },
       include: { board: true, user: true },
     });
   }
 
-  async findByUserId(userId: number) {
+  async findByUserId(userId: string) {
     return this.prisma.task.findMany({
       where: { userId },
       include: { board: true, user: true },
@@ -53,7 +53,7 @@ export class TasksService {
     });
   }
 
-  async update(id: number, data: UpdateTaskDto) {
+  async update(id: string, data: UpdateTaskDto) {
     await this.findById(id);
     return this.prisma.task.update({
       where: { id },
@@ -62,7 +62,7 @@ export class TasksService {
     });
   }
 
-  async delete(id: number) {
+  async delete(id: string) {
     await this.findById(id);
     return this.prisma.task.delete({
       where: { id },

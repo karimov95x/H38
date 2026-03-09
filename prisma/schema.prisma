@@ -16,7 +16,7 @@ enum TaskStatus {
 }
 
 model User {
-  id        Int       @id @default(autoincrement())
+  id        String       @id @default(uuid())
   name      String
   email     String    @unique
   tasks     Task[]
@@ -26,7 +26,7 @@ model User {
 }
 
 model Board {
-  id        Int       @id @default(autoincrement())
+  id        String       @id @default(uuid())
   title     String
   tasks     Task[]
   createdAt DateTime  @default(now())
@@ -34,13 +34,13 @@ model Board {
 }
 
 model Task {
-  id          Int        @id @default(autoincrement())
+  id          String       @id @default(uuid())
   title       String
   description String?
   status      TaskStatus @default(todo)
-  boardId     Int
+  boardId     String
   board       Board      @relation(fields: [boardId], references: [id], onDelete: Cascade)
-  userId      Int
+  userId      String
   user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
