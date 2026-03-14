@@ -21,6 +21,8 @@ import {
   ApiQuery,
   ApiParam,
 } from '@nestjs/swagger';
+import { Authorized } from 'src/auth/decorators/authorized.decorator';
+import { Role } from 'src/auth/enums/role.enum';
 
 @ApiTags('Tasks')
 @Controller('tasks')
@@ -31,8 +33,11 @@ export class TasksController {
   @ApiResponse({ status: 201, description: 'Задача успешно создана' })
   @ApiResponse({ status: 400, description: 'Некорректные данные' })
   @Post()
-  create(@Body() createTaskDto: CreateTaskDto) {
-    return this.tasksService.create(createTaskDto);
+  create(
+    @Body() createTaskDto: CreateTaskDto,
+    @Authorized('id') userId: string,
+  ) {
+    return this.tasksService.create(createTaskDto, userId);
   }
 
   @ApiOperation({ summary: 'Получить все задачи' })
@@ -59,7 +64,8 @@ export class TasksController {
   findAll(
     @Query('boardId') boardId?: string,
     @Query('userId') userId?: string,
-    @Query('status', new ParseEnumPipe(TaskStatus)) status?: TaskStatus,
+    @Query('status', new ParseEnumPipe(TaskStatus, { optional: true }))
+    status?: TaskStatus,
   ) {
     if (boardId) {
       return this.tasksService.findByBoardId(boardId);
@@ -90,8 +96,10 @@ export class TasksController {
   update(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() dto: UpdateTaskDto,
+    @Authorized('id') userId: string,
+    @Authorized('role') userRole: Role,
   ) {
-    return this.tasksService.update(id, dto);
+    return this.tasksService.update(id, dto, userId, userRole);
   }
 
   @ApiOperation({ summary: 'Удалить задачу по ID' })
@@ -99,7 +107,11 @@ export class TasksController {
   @ApiResponse({ status: 404, description: 'Задача не найдена' })
   @ApiParam({ name: 'id', type: String, description: 'ID задачи (UUID)' })
   @Delete(':id')
-  delete(@Param('id', new ParseUUIDPipe()) id: string) {
-    return this.tasksService.delete(id);
+  delete(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Authorized('id') userId: string,
+    @Authorized('role') userRole: Role,
+  ) {
+    return this.tasksService.delete(id, userId, userRole);
   }
 }

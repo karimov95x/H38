@@ -18,6 +18,8 @@ import {
 import { BoardsService } from './boards.service';
 import { CreateBoardDto } from './dto/create-board.dto';
 import { UpdateBoardDto } from './dto/update-board.dto';
+import { Roles } from 'src/auth/decorators/roles.decorator';
+import { Role } from 'src/auth/enums/role.enum';
 
 @ApiTags('Boards')
 @Controller('boards')
@@ -27,6 +29,7 @@ export class BoardsController {
   @ApiOperation({ summary: 'Создать новую доску' })
   @ApiResponse({ status: 201, description: 'Доска успешно создана' })
   @ApiResponse({ status: 400, description: 'Некорректные данные' })
+  @Roles(Role.ADMIN)
   @Post()
   create(@Body() createBoardDto: CreateBoardDto) {
     return this.boardsService.create(createBoardDto);
@@ -57,6 +60,7 @@ export class BoardsController {
   @ApiResponse({ status: 200, description: 'Доска успешно обновлена' })
   @ApiResponse({ status: 404, description: 'Доска не найдена' })
   @ApiParam({ name: 'id', type: String, description: 'ID доски (UUID)' })
+  @Roles(Role.ADMIN)
   @Patch(':id')
   update(
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -69,6 +73,7 @@ export class BoardsController {
   @ApiResponse({ status: 200, description: 'Доска успешно удалена' })
   @ApiResponse({ status: 404, description: 'Доска не найдена' })
   @ApiParam({ name: 'id', type: String, description: 'ID доски (UUID)' })
+  @Roles(Role.ADMIN)
   @Delete(':id')
   delete(@Param('id', new ParseUUIDPipe()) id: string) {
     return this.boardsService.delete(id);

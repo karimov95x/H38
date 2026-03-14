@@ -55,12 +55,4 @@ export class CreateTaskDto {
   @IsNotEmpty({ message: 'ID доски не должен быть пустым' })
   @IsUUID('4', { message: 'ID доски должен быть валидным UUID' })
   boardId: string;
-
-  @ApiProperty({
-    description: 'ID пользователя, к которому относится задача',
-    example: '550e8400-e29b-41d4-a716-446655440000',
-  })
-  @IsNotEmpty({ message: 'ID пользователя не должен быть пустым' })
-  @IsUUID('4', { message: 'ID пользователя должен быть валидным UUID' })
-  userId: string;
 }

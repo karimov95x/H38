@@ -13,6 +13,10 @@ import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
+import { Roles } from 'src/auth/decorators/roles.decorator';
+import { Authorization } from 'src/auth/decorators/authorization.decorator';
+import { Authorized } from 'src/auth/decorators/authorized.decorator';
+import { Role } from 'src/auth/enums/role.enum';
 
 @ApiTags('Users')
 @Controller('users')
@@ -32,9 +36,19 @@ export class UsersController {
     status: 200,
     description: 'Список пользователей успешно получен',
   })
+  @Roles(Role.ADMIN)
   @Get()
   findAll() {
     return this.usersService.findAll();
+  }
+
+  @Authorization()
+  @ApiOperation({ summary: 'Получить профиль текущего пользователя' })
+  @ApiResponse({ status: 200, description: 'Профиль успешно получен' })
+  @ApiResponse({ status: 404, description: 'Пользователь не найден' })
+  @Get('me')
+  async me(@Authorized('id') id: string) {
+    return this.usersService.getProfile(id);
   }
 
   @ApiOperation({ summary: 'Получить пользователя по ID' })
@@ -44,6 +58,12 @@ export class UsersController {
   @Get(':id')
   findById(@Param('id', new ParseUUIDPipe()) id: string) {
     return this.usersService.findById(id);
+  }
+
+  @Roles(Role.ADMIN)
+  @Delete(':id')
+  remove(@Param('id') id: string) {
+    return this.usersService.delete(id);
   }
 
   @ApiOperation({ summary: 'Обновить пользователя по ID' })
@@ -56,14 +76,5 @@ export class UsersController {
     @Body() dto: UpdateUserDto,
   ) {
     return this.usersService.update(id, dto);
-  }
-
-  @ApiOperation({ summary: 'Удалить пользователя по ID' })
-  @ApiResponse({ status: 200, description: 'Пользователь успешно удален' })
-  @ApiResponse({ status: 404, description: 'Пользователь не найден' })
-  @ApiParam({ name: 'id', type: String, description: 'ID пользователя (UUID)' })
-  @Delete(':id')
-  delete(@Param('id', new ParseUUIDPipe()) id: string) {
-    return this.usersService.delete(id);
   }
 }

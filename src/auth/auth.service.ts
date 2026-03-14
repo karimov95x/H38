@@ -5,9 +5,8 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { hash, verify } from 'argon2';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { Not } from 'typeorm';
 import { isDev } from 'src/utils/is-dev-utils';
-import type { Response, Request } from 'express';
+import type { Response, Request, CookieOptions } from 'express';
 import { JwtPayload } from './interfaces/jwt.interface';
 
 @Injectable()
@@ -93,7 +92,7 @@ export class AuthService {
   }
 
   async logout(res: Response) {
-    this.setCookie(res, '', new Date(0));
+    res.clearCookie('refreshToken', this.getRefreshCookieOptions());
     return { message: 'Успешный выход из системы' };
     }
 
@@ -110,7 +109,7 @@ export class AuthService {
     async validateUser(id: string) {
     const user = await this.prisma.user.findUnique({
       where: { id },
-      select: { id: true },
+      select: { id: true, role: true },
     });
     if (!user) {
       throw new NotFoundException('Пользователь не найден');
@@ -132,12 +131,20 @@ export class AuthService {
     return { accessToken, refreshToken };
   }
   private setCookie(res: Response, token: string, expires: Date) {
+    const cookieOptions = this.getRefreshCookieOptions();
+
     res.cookie('refreshToken', token, {
+      ...cookieOptions,
       expires,
+    });
+  }
+
+  private getRefreshCookieOptions(): CookieOptions {
+    return {
       httpOnly: true,
       domain: this.COOKIE_DOMAIN,
       secure: !isDev(this.configService),
       sameSite: !isDev(this.configService) ? 'none' : 'lax',
-    });
+    };
   }
 }

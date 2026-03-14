@@ -42,6 +42,34 @@ export class UsersService {
     });
   }
 
+  async getProfile(id: string) {
+   const user = await this.prisma.user.findUnique({
+     where: { id },
+     select: {
+       id: true,
+       email: true,
+       name: true,
+       role: true,
+       createdAt: true,
+       tasks: {
+         select: {
+            id: true,
+            title: true,
+            description: true,
+            status: true,
+            createdAt: true,
+         },
+         orderBy: { createdAt: 'desc' },
+       },
+     },
+   });
+
+
+   if (!user) throw new NotFoundException('Пользователь не найден');
+   return user;
+ }
+
+
   async update(id: string, data: UpdateUserDto) {
     await this.findById(id);
     return this.prisma.user.update({
