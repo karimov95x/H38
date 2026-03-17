@@ -49,12 +49,6 @@ export class TasksController {
     description: 'ID доски (UUID)',
   })
   @ApiQuery({
-    name: 'userId',
-    required: false,
-    type: String,
-    description: 'ID пользователя (UUID)',
-  })
-  @ApiQuery({
     name: 'status',
     required: false,
     enum: TaskStatus,
@@ -62,21 +56,27 @@ export class TasksController {
   })
   @Get()
   findAll(
+    @Authorized('id') currentUserId: string,
+    @Authorized('role') currentUserRole: Role,
     @Query('boardId') boardId?: string,
-    @Query('userId') userId?: string,
     @Query('status', new ParseEnumPipe(TaskStatus, { optional: true }))
     status?: TaskStatus,
   ) {
     if (boardId) {
-      return this.tasksService.findByBoardId(boardId);
-    }
-    if (userId) {
-      return this.tasksService.findByUserId(userId);
+      return this.tasksService.findByBoardId(
+        boardId,
+        currentUserId,
+        currentUserRole,
+      );
     }
     if (status) {
-      return this.tasksService.findByStatus(status);
+      return this.tasksService.findByStatus(
+        status,
+        currentUserId,
+        currentUserRole,
+      );
     }
-    return this.tasksService.findAll();
+    return this.tasksService.findAll(currentUserId, currentUserRole);
   }
 
   @ApiOperation({ summary: 'Получить задачу по ID' })

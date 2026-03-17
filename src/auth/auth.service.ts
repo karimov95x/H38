@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, UnauthorizedException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  UnauthorizedException,
+  ConflictException,
+} from '@nestjs/common';
 import { RegisterRequest } from './dto/register.dto';
 import { LoginRequest } from './dto/login.dto';
 import { PrismaService } from 'src/prisma/prisma.service';
@@ -8,13 +12,14 @@ import { JwtService } from '@nestjs/jwt';
 import { isDev } from 'src/utils/is-dev-utils';
 import type { Response, Request, CookieOptions } from 'express';
 import { JwtPayload } from './interfaces/jwt.interface';
+import type { SignOptions } from 'jsonwebtoken';
 
 @Injectable()
 export class AuthService {
   private readonly JWT_SECRET: string;
   private readonly JWT_ACCESS_TOKEN_TTL: string;
   private readonly JWT_REFRESH_TOKEN_TTL: string;
-    private readonly COOKIE_DOMAIN: string;
+  private readonly COOKIE_DOMAIN: string;
 
   constructor(
     private prisma: PrismaService,
@@ -45,59 +50,61 @@ export class AuthService {
       data: {
         email,
         name,
-        password: await hash(password),
+        passwordHash: await hash(password),
       },
+      select: { id: true, role: true },
     });
 
-    return this.auth(res, user.id);
+    return this.auth(res, user);
   }
 
   async login(res: Response, dto: LoginRequest) {
     const { email, password } = dto;
-    const user = await this.prisma.user.findUnique({where: { email },
-      select: { id: true, password: true },
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+      select: { id: true, passwordHash: true, role: true },
     });
 
     if (!user) {
-      throw new NotFoundException('Пользователь с таким email не найден');
+      throw new UnauthorizedException('Неверный email или пароль');
     }
 
-    const isValidPassword = await verify(user.password, password);
+    const isValidPassword = await verify(user.passwordHash, password);
 
     if (!isValidPassword) {
-      throw new NotFoundException('Неверный пароль');
+      throw new UnauthorizedException('Неверный email или пароль');
     }
-    return this.auth(res, user.id);
+    return this.auth(res, { id: user.id, role: user.role });
   }
 
   async refresh(res: Response, req: Request) {
-    const refreshToken = req.cookies['refreshToken'];
-    if (!refreshToken) {
-        throw new UnauthorizedException('Отсутствует refresh token');
+    const refreshToken: unknown = req.cookies['refreshToken'];
+    if (typeof refreshToken !== 'string' || refreshToken.length === 0) {
+      throw new UnauthorizedException('Отсутствует refresh token');
     }
 
-    const payload: JwtPayload = await this.jwtService.verifyAsync(refreshToken);
+    const payload = await this.verifyRefreshToken(refreshToken);
 
     if (payload) {
-        const user = await this.prisma.user.findUnique({
-            where: { id: payload.id },
-            select: { id: true },
-        });
+      const user = await this.prisma.user.findUnique({
+        where: { id: payload.id },
+        select: { id: true, role: true },
+      });
 
-        if (!user) {
-            throw new NotFoundException('Пользователь не найден');
-        }
-        return this.auth(res, user.id);
+      if (!user) {
+        throw new UnauthorizedException('Пользователь не авторизован');
+      }
+      return this.auth(res, user);
     }
   }
 
-  async logout(res: Response) {
+  logout(res: Response) {
     res.clearCookie('refreshToken', this.getRefreshCookieOptions());
     return { message: 'Успешный выход из системы' };
-    }
+  }
 
-    private auth(res: Response, id: string) {
-    const { accessToken, refreshToken } = this.generateTokens(id);
+  private auth(res: Response, user: JwtPayload) {
+    const { accessToken, refreshToken } = this.generateTokens(user);
     this.setCookie(
       res,
       refreshToken,
@@ -106,30 +113,55 @@ export class AuthService {
     return { accessToken };
   }
 
-    async validateUser(id: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { id },
-      select: { id: true, role: true },
-    });
-    if (!user) {
-      throw new NotFoundException('Пользователь не найден');
+  validateUser(payload: JwtPayload): JwtPayload {
+    if (!payload?.id || !payload?.role) {
+      throw new UnauthorizedException('Пользователь не авторизован');
     }
-    return user;
+    return {
+      id: payload.id,
+      role: payload.role,
+    };
   }
-  
-  private generateTokens(id: string) {
-    const playload = { id };
 
-    const accessToken = this.jwtService.sign(playload, {
-      expiresIn: this.JWT_ACCESS_TOKEN_TTL as unknown as any,
+  private generateTokens(user: JwtPayload) {
+    const payload: JwtPayload = {
+      id: user.id,
+      role: user.role,
+    };
+
+    const accessToken = this.jwtService.sign(payload, {
+      expiresIn: this.JWT_ACCESS_TOKEN_TTL as SignOptions['expiresIn'],
     });
 
-    const refreshToken = this.jwtService.sign(playload, {
-      expiresIn: this.JWT_REFRESH_TOKEN_TTL as unknown as any,
+    const refreshToken = this.jwtService.sign(payload, {
+      expiresIn: this.JWT_REFRESH_TOKEN_TTL as SignOptions['expiresIn'],
     });
 
     return { accessToken, refreshToken };
   }
+
+  private async verifyRefreshToken(token: string): Promise<JwtPayload> {
+    const payload: unknown = await this.jwtService.verifyAsync(token);
+
+    if (!this.isJwtPayload(payload)) {
+      throw new UnauthorizedException('Пользователь не авторизован');
+    }
+
+    return this.validateUser(payload);
+  }
+
+  private isJwtPayload(payload: unknown): payload is JwtPayload {
+    if (typeof payload !== 'object' || payload === null) {
+      return false;
+    }
+
+    const candidate = payload as Record<string, unknown>;
+
+    return (
+      typeof candidate.id === 'string' && typeof candidate.role === 'string'
+    );
+  }
+
   private setCookie(res: Response, token: string, expires: Date) {
     const cookieOptions = this.getRefreshCookieOptions();
 

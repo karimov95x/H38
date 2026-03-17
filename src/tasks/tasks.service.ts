@@ -1,4 +1,8 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTaskDto } from './create-task.dto';
@@ -8,6 +12,10 @@ import { Role } from 'src/auth/enums/role.enum';
 @Injectable()
 export class TasksService {
   constructor(private prisma: PrismaService) {}
+
+  private buildAccessWhere(userId: string, userRole: Role) {
+    return userRole === Role.ADMIN ? {} : { userId };
+  }
 
   async create(data: CreateTaskDto, userId: string) {
     return this.prisma.task.create({
@@ -19,8 +27,9 @@ export class TasksService {
     });
   }
 
-  async findAll() {
+  async findAll(userId: string, userRole: Role) {
     return this.prisma.task.findMany({
+      where: this.buildAccessWhere(userId, userRole),
       include: { board: true, user: true },
     });
   }
@@ -36,28 +45,32 @@ export class TasksService {
     return task;
   }
 
-  async findByBoardId(boardId: string) {
+  async findByBoardId(boardId: string, userId: string, userRole: Role) {
     return this.prisma.task.findMany({
-      where: { boardId },
+      where: {
+        boardId,
+        ...this.buildAccessWhere(userId, userRole),
+      },
       include: { board: true, user: true },
     });
   }
 
-  async findByUserId(userId: string) {
+  async findByStatus(status: TaskStatus, userId: string, userRole: Role) {
     return this.prisma.task.findMany({
-      where: { userId },
+      where: {
+        status,
+        ...this.buildAccessWhere(userId, userRole),
+      },
       include: { board: true, user: true },
     });
   }
 
-  async findByStatus(status: TaskStatus) {
-    return this.prisma.task.findMany({
-      where: { status },
-      include: { board: true, user: true },
-    });
-  }
-
-  async update(id: string, data: UpdateTaskDto, userId: string, userRole: Role) {
+  async update(
+    id: string,
+    data: UpdateTaskDto,
+    userId: string,
+    userRole: Role,
+  ) {
     await this.ensureOwnershipOrAdmin(id, userId, userRole);
     return this.prisma.task.update({
       where: { id },
@@ -89,7 +102,9 @@ export class TasksService {
     }
 
     if (task.userId !== userId && userRole !== Role.ADMIN) {
-      throw new ForbiddenException('Недостаточно прав для изменения этой задачи');
+      throw new ForbiddenException(
+        'Недостаточно прав для изменения этой задачи',
+      );
     }
   }
 }
